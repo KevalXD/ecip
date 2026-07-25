@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BusinessObjectStatus {
+  DISCOVERED
+  ACTIVE
+  UNDER_REVIEW
+  RESOLVED
+  ARCHIVED
+}
+
+enum ArtifactType {
+  PDF
+  EMAIL
+  CHAT
+  SPREADSHEET
+  DOCUMENT
+  IMAGE
+  OTHER
+}
+
+enum ProcessingStatus {
+  UPLOADED
+  QUEUED
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+model BusinessObject {
+  id             String                 @id @default(uuid())
+  title          String
+  type           String
+  description    String?
+  status         BusinessObjectStatus   @default(DISCOVERED)
+  confidence     Float                  @default(0)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  lastArtifactAt DateTime?
+
+  artifacts      Artifact[]
+
+  @@index([type])
+  @@index([status])
+}
+
+model Artifact {
+  id                 String             @id @default(uuid())
+  businessObjectId   String
+
+  title              String
+  type               ArtifactType
+  source             String
+
+  fileName           String?
+  mimeType           String?
+
+  extractedText      String?
+
+  checksum           String?            @unique
+
+  processingStatus   ProcessingStatus   @default(UPLOADED)
+
+  uploadedAt         DateTime           @default(now())
+  processedAt        DateTime?
+
+  businessObject     BusinessObject     @relation(fields: [businessObjectId], references: [id], onDelete: Cascade)
+
+  @@index([businessObjectId])
+  @@index([processingStatus])
+}

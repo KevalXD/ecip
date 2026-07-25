@@ -4,7 +4,7 @@
 
 ### *Stop searching for context. Let it arrive.*
 
-**An AI engine that reconstructs the complete working context of any enterprise task — instantly.**
+**An AI engine that reconstructs the complete working context of any enterprise task - instantly.**
 
 ![banner-placeholder](https://via.placeholder.com/1200x300/0F172A/FFFFFF?text=Enterprise+Context+Intelligence+Platform)
 
@@ -17,7 +17,7 @@
 ![Node.js](https://img.shields.io/badge/Backend-Node.js-339933?style=for-the-badge&logo=nodedotjs)
 ![PostgreSQL](https://img.shields.io/badge/DB-PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 
-*Built for **HackVerse 2.0** — a 36-hour enterprise AI hackathon at MIT Bengaluru, in collaboration with IBM.*
+*Built for **HackVerse 2.0** - a 36-hour enterprise AI hackathon at MIT Bengaluru, in collaboration with IBM.*
 
 </div>
 
@@ -61,7 +61,7 @@
 
 ## 🎯 The Problem
 
-Modern enterprise work isn't blocked because information doesn't exist — it's blocked because information exists **everywhere**, and no single person ever has the complete picture.
+Modern enterprise work isn't blocked because information doesn't exist - it's blocked because information exists **everywhere**, and no single person ever has the complete picture.
 
 Every day, employees interrupt real work to answer the same recurring questions:
 
@@ -92,7 +92,7 @@ Current platforms each store *a piece* of the puzzle — none of them own recons
 | Celonis | Understands *processes* | Doesn't answer "what do I need to know *now*?" |
 | IBM Enterprise AI | Provides enterprise intelligence | Needs richer, reconstructed context to reason over |
 
-> **The gap:** none of them answer — *"When someone resumes work, can they instantly recover every piece of relevant context without manually searching across systems?"*
+> **The gap:** none of them answer - *"When someone resumes work, can they instantly recover every piece of relevant context without manually searching across systems?"*
 
 ---
 
@@ -194,12 +194,12 @@ flowchart TB
 
 **Module breakdown:**
 
-- **Ingestion & Normalization** — pulls raw artifacts from every enterprise source and normalizes them into a common schema.
-- **Artifact Linking Graph** — the heart of the engine; connects related fragments across tools into a single relationship graph.
+- **Ingestion & Normalization** - pulls raw artifacts from every enterprise source and normalizes them into a common schema.
+- **Artifact Linking Graph** - the heart of the engine; connects related fragments across tools into a single relationship graph.
 - **Timeline Builder** — orders linked artifacts chronologically into a human-readable narrative.
-- **Decision & Approval Tracer** — extracts who decided what, and attaches the reasoning to the artifact.
-- **Contradiction Detector** — cross-checks versions and statements to flag inconsistencies.
-- **Application Layer** — a Next.js interface visualizing the reconstructed context as an interactive timeline/graph via React Flow.
+- **Decision & Approval Tracer** - extracts who decided what, and attaches the reasoning to the artifact.
+- **Contradiction Detector** - cross-checks versions and statements to flag inconsistencies.
+- **Application Layer** - a Next.js interface visualizing the reconstructed context as an interactive timeline/graph via React Flow.
 
 ---
 
@@ -247,9 +247,9 @@ A new employee would normally spend **45 minutes** piecing this together manuall
 | **Backend** | Node.js · Express · TypeScript |
 | **Database** | PostgreSQL (via Supabase) |
 | **ORM** | Prisma |
-| **AI / ML** | *TBD — LLM-based reasoning & entity-linking engine* |
+| **AI / ML** | *TBD - LLM-based reasoning & entity-linking engine* |
 | **Cloud** | *TBD* |
-| **APIs** | *TBD — enterprise connectors (email, chat, ticketing)* |
+| **APIs** | *TBD - enterprise connectors (email, chat, ticketing)* |
 | **DevOps** | *TBD* |
 | **Other Tools** | *TBD* |
 
@@ -270,9 +270,9 @@ A new employee would normally spend **45 minutes** piecing this together manuall
 
 ## 🚀 Innovation Highlights
 
-- ✅ Treats **context reconstruction** as its own first-class problem — not a side effect of search or chat.
+- ✅ Treats **context reconstruction** as its own first-class problem - not a side effect of search or chat.
 - ✅ Designed to **complement IBM's enterprise AI stack** rather than compete with it, by feeding agents richer, reconstructed context.
-- ✅ Focused on a **technically distinctive reconstruction approach** — the goal is a real data model and linking engine, not just an LLM wrapper over a bundle of files.
+- ✅ Focused on a **technically distinctive reconstruction approach** - the goal is a real data model and linking engine, not just an LLM wrapper over a bundle of files.
 - ✅ Solves a problem that is **universal, unmeasured, and unowned** across every enterprise tool stack today.
 
 ---
@@ -349,7 +349,7 @@ enterprise-context-intelligence-platform/
 
 ## ⚙️ Installation
 
-> ⚠️ Placeholder commands — update once the repository is finalized.
+> ⚠️ Placeholder commands - update once the repository is finalized.
 
 ```bash
 # Clone the repository
@@ -410,7 +410,7 @@ npm run dev --workspace=apps/web
 
 | Avatar | Name | Role | GitHub |
 |---|---|---|---|
-| 🧑‍💻 | *Team Member 1* | *Role* | *[@placeholder](#)* |
+| 🧑‍💻 | *Team Member 1* | *Role* | *[@Nithesh](#)* |
 | 🧑‍💻 | *Team Member 2* | *Role* | *[@placeholder](#)* |
 | 🧑‍💻 | *Team Member 3* | *Role* | *[@placeholder](#)* |
 | 🧑‍💻 | *Team Member 4* | *Role* | *[@placeholder](#)* |

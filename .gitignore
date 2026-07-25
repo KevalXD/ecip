@@ -141,3 +141,12 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# IDE settings
+.vscode/
+
+# Prisma generated client
+backend/src/generated/prisma/
+
+# Prisma local files
+backend/prisma/*.db
