@@ -1,9 +1,7 @@
-import dotenv from "dotenv";
+import "dotenv/config";
 import http from "http";
 
 import app from "./app.js";
-
-dotenv.config({ quiet: true });
 
 const PORT = Number(process.env.PORT) || 5000;
 

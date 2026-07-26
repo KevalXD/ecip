@@ -1,8 +1,8 @@
 import { NextFunction, Request, Response } from "express";
 
-import env from "../config/env";
-import logger from "../config/logger";
-import AppError from "../utils/AppError";
+import env from "../config/env.js";
+import logger from "../config/logger.js";
+import AppError from "../utils/AppError.js";
 
 export default function errorHandler(
   error: Error,
