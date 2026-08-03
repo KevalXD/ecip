@@ -6,7 +6,7 @@ import AppError from "../utils/AppError.js";
 
 export default function errorHandler(
   error: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void {
@@ -27,6 +27,9 @@ export default function errorHandler(
 
   res.status(err.statusCode).json({
     success: false,
-    message: err.message
+    message: err.message,
+    // Echoed back so clients can surface it in support/bug reports; also
+    // returned via the X-Request-Id response header on every request.
+    requestId: req.id
   });
 }

@@ -1,8 +1,14 @@
 import { Artifact } from "../../generated/prisma/client.js";
+import { ArtifactWithBusinessObject } from "./repository.js";
 import { ArtifactDTO } from "./types.js";
 
 export class ArtifactMapper {
-  static toDTO(artifact: Artifact): ArtifactDTO {
+  static toDTO(artifact: Artifact | ArtifactWithBusinessObject): ArtifactDTO {
+    const businessObject =
+      "businessObject" in artifact && artifact.businessObject
+        ? { id: artifact.businessObject.id, title: artifact.businessObject.title }
+        : null;
+
     return {
       id: artifact.id,
       businessObjectId: artifact.businessObjectId,
@@ -16,10 +22,11 @@ export class ArtifactMapper {
       processingStatus: artifact.processingStatus,
       uploadedAt: artifact.uploadedAt.toISOString(),
       processedAt: artifact.processedAt ? artifact.processedAt.toISOString() : null,
+      businessObject,
     };
   }
 
-  static toDTOs(artifacts: Artifact[]): ArtifactDTO[] {
+  static toDTOs(artifacts: (Artifact | ArtifactWithBusinessObject)[]): ArtifactDTO[] {
     return artifacts.map(a => this.toDTO(a));
   }
 }

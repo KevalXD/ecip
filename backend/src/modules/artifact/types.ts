@@ -13,6 +13,8 @@ export interface ArtifactDTO {
   processingStatus: ProcessingStatus;
   uploadedAt: string;
   processedAt: string | null;
+  /** Minimal projection of the parent Business Object, to avoid an N+1 lookup client-side. */
+  businessObject: { id: string; title: string } | null;
 }
 
 export interface ArtifactListDTO {

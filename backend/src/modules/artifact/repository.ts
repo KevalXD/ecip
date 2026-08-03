@@ -1,13 +1,26 @@
 import prisma from "../../config/prisma.js";
 import { Artifact, Prisma } from "../../generated/prisma/client.js";
 
+// Frontend list/detail views need the parent Business Object's title to
+// avoid an N+1 lookup client-side, so we include a minimal projection of
+// it alongside the Artifact record.
+export type ArtifactWithBusinessObject = Artifact & {
+  businessObject?: { id: string; title: string } | null;
+};
+
+const businessObjectSummaryInclude = {
+  businessObject: {
+    select: { id: true, title: true }
+  }
+} satisfies Prisma.ArtifactInclude;
+
 export class ArtifactRepository {
-  async createArtifact(data: Prisma.ArtifactCreateInput): Promise<Artifact> {
-    return prisma.artifact.create({ data });
+  async createArtifact(data: Prisma.ArtifactCreateInput): Promise<ArtifactWithBusinessObject> {
+    return prisma.artifact.create({ data, include: businessObjectSummaryInclude });
   }
 
-  async findArtifactById(id: string): Promise<Artifact | null> {
-    return prisma.artifact.findUnique({ where: { id } });
+  async findArtifactById(id: string): Promise<ArtifactWithBusinessObject | null> {
+    return prisma.artifact.findUnique({ where: { id }, include: businessObjectSummaryInclude });
   }
 
   async findArtifacts(params: {
@@ -15,12 +28,13 @@ export class ArtifactRepository {
     take?: number;
     where?: Prisma.ArtifactWhereInput;
     orderBy?: Prisma.ArtifactOrderByWithRelationInput;
-  }): Promise<Artifact[]> {
+  }): Promise<ArtifactWithBusinessObject[]> {
     return prisma.artifact.findMany({
       skip: params.skip,
       take: params.take,
       where: params.where,
-      orderBy: params.orderBy
+      orderBy: params.orderBy,
+      include: businessObjectSummaryInclude
     });
   }
 
@@ -28,8 +42,8 @@ export class ArtifactRepository {
     return prisma.artifact.count({ where });
   }
 
-  async updateArtifact(id: string, data: Prisma.ArtifactUpdateInput): Promise<Artifact> {
-    return prisma.artifact.update({ where: { id }, data });
+  async updateArtifact(id: string, data: Prisma.ArtifactUpdateInput): Promise<ArtifactWithBusinessObject> {
+    return prisma.artifact.update({ where: { id }, data, include: businessObjectSummaryInclude });
   }
 
   async deleteArtifact(id: string): Promise<Artifact> {
