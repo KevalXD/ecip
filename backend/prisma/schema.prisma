@@ -34,44 +34,254 @@ enum ProcessingStatus {
 }
 
 model BusinessObject {
-  id             String                 @id @default(uuid())
+  id             String               @id @default(uuid())
   title          String
   type           String
   description    String?
-  status         BusinessObjectStatus   @default(DISCOVERED)
-  confidence     Float                  @default(0)
-  createdAt      DateTime               @default(now())
-  updatedAt      DateTime               @updatedAt
+  status         BusinessObjectStatus @default(DISCOVERED)
+  confidence     Float                @default(0)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
   lastArtifactAt DateTime?
 
-  artifacts      Artifact[]
+  artifacts Artifact[]
+
+  // --- Tier 2 (additive; no Tier 1 field removed or changed above) ---
+  entities          Entity[]       @relation("EntityBusinessObject")
+  relationshipsFrom Relationship[] @relation("RelationshipFrom")
+  relationshipsTo   Relationship[] @relation("RelationshipTo")
+  matchedByEntities Entity[]       @relation("EntityMatchedBusinessObject")
 
   @@index([type])
   @@index([status])
 }
 
 model Artifact {
-  id                 String             @id @default(uuid())
-  businessObjectId   String
+  id               String @id @default(uuid())
+  businessObjectId String
 
-  title              String
-  type               ArtifactType
-  source             String
+  title  String
+  type   ArtifactType
+  source String
 
-  fileName           String?
-  mimeType           String?
+  fileName String?
+  mimeType String?
 
-  extractedText      String?
+  extractedText String?
 
-  checksum           String?            @unique
+  checksum String? @unique
 
-  processingStatus   ProcessingStatus   @default(UPLOADED)
+  processingStatus ProcessingStatus @default(UPLOADED)
 
-  uploadedAt         DateTime           @default(now())
-  processedAt        DateTime?
+  uploadedAt  DateTime  @default(now())
+  processedAt DateTime?
 
-  businessObject     BusinessObject     @relation(fields: [businessObjectId], references: [id], onDelete: Cascade)
+  businessObject BusinessObject @relation(fields: [businessObjectId], references: [id], onDelete: Cascade)
+
+  // --- Tier 2 (additive; no Tier 1 field removed or changed above) ---
+  // Hard gate for the "synthetic/public documents only" constraint: the
+  // extraction service is scoped to only ever process artifacts where
+  // this is true. Defaults to false, so no existing row is affected.
+  isSynthetic Boolean @default(false)
+
+  extractionRuns ExtractionRun[]
+  entityMentions EntityMention[]
 
   @@index([businessObjectId])
   @@index([processingStatus])
+}
+
+// =====================================================================
+// Tier 2 — AI pipeline (entity/relationship extraction, provenance)
+// Approved per the Tier 2 architecture gate. Additive only: nothing
+// above this line changes Tier 1 behavior. No service code reads or
+// writes these tables yet — this migration only creates the shape.
+// =====================================================================
+
+enum AIProvider {
+  GEMINI
+  OPENROUTER
+  OLLAMA
+}
+
+enum ExtractionRunStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum EntityKind {
+  PERSON
+  ORGANIZATION
+  DATE
+  AMOUNT
+  BUSINESS_OBJECT_REFERENCE
+  OTHER
+}
+
+enum EntityResolutionMethod {
+  EXACT_MATCH
+  FUZZY_MATCH
+  MANUAL
+}
+
+enum RelationshipType {
+  OWNS
+  BLOCKS
+  APPROVED_BY
+  REFERENCES
+  PART_OF
+}
+
+enum RelationshipEvidenceKind {
+  ENTITY_COOCCURRENCE
+  EXPLICIT_STATEMENT
+}
+
+// One row per attempted extraction call — the audit trail of what was
+// asked of the provider and what came back, including failed attempts.
+model ExtractionRun {
+  id         String   @id @default(uuid())
+  artifactId String
+  artifact   Artifact @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+
+  provider      AIProvider
+  model         String
+  promptVersion String
+
+  extractedTextHash String
+  idempotencyKey    String
+  attempt           Int     @default(1)
+  retryOfRunId      String?
+
+  status       ExtractionRunStatus @default(PENDING)
+  errorMessage String?
+  rawResponse  Json?
+
+  requestedAt DateTime  @default(now())
+  completedAt DateTime?
+
+  mentions EntityMention[]
+
+  @@unique([idempotencyKey, attempt])
+  @@index([artifactId])
+  @@index([status])
+}
+
+// Canonical, deduplicated entity. Scoped to a single Business Object in
+// v1 (see architecture gate rationale) — cross-BO/global resolution is
+// explicitly future scope, not built here.
+model Entity {
+  id               String         @id @default(uuid())
+  businessObjectId String
+  businessObject   BusinessObject @relation("EntityBusinessObject", fields: [businessObjectId], references: [id], onDelete: Cascade)
+
+  canonicalLabel String
+  kind           EntityKind
+
+  // Set when kind = BUSINESS_OBJECT_REFERENCE and resolution matched an
+  // existing BusinessObject — the join point that makes cross-BO
+  // Relationships possible without a separate relation-extraction step.
+  matchedBusinessObjectId String?
+  matchedBusinessObject   BusinessObject? @relation("EntityMatchedBusinessObject", fields: [matchedBusinessObjectId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  mentions EntityMention[]
+
+  @@unique([businessObjectId, canonicalLabel, kind])
+  @@index([businessObjectId])
+}
+
+// Raw, per-occurrence extraction output. Never mutated after creation —
+// resolution links it to a canonical Entity, it doesn't rewrite it.
+model EntityMention {
+  id String @id @default(uuid())
+
+  entityId String?
+  entity   Entity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
+
+  extractionRunId String
+  extractionRun   ExtractionRun @relation(fields: [extractionRunId], references: [id], onDelete: Cascade)
+  artifactId      String
+  artifact        Artifact      @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+
+  rawLabel   String
+  kind       EntityKind
+  excerpt    String?
+  confidence Float
+
+  resolutionMethod EntityResolutionMethod?
+  resolvedAt       DateTime?
+
+  createdAt DateTime @default(now())
+
+  relationshipEvidence RelationshipEvidence[]
+
+  @@index([entityId])
+  @@index([artifactId])
+  @@index([extractionRunId])
+}
+
+// BusinessObject <-> BusinessObject only in v1 — see architecture gate
+// scope note (Entity-to-entity / BO-to-person relationships are future
+// scope, not built here).
+model Relationship {
+  id                   String           @id @default(uuid())
+  fromBusinessObjectId String
+  toBusinessObjectId   String
+  type                 RelationshipType
+  confidence           Float
+  status               String           @default("ACTIVE")
+
+  fromBusinessObject BusinessObject @relation("RelationshipFrom", fields: [fromBusinessObjectId], references: [id], onDelete: Cascade)
+  toBusinessObject   BusinessObject @relation("RelationshipTo", fields: [toBusinessObjectId], references: [id], onDelete: Cascade)
+
+  evidence RelationshipEvidence[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([fromBusinessObjectId, toBusinessObjectId, type])
+}
+
+// The many-to-many that answers "why do we believe this relationship" —
+// a relationship can (and should, for higher confidence) cite more than
+// one piece of evidence.
+model RelationshipEvidence {
+  id             String       @id @default(uuid())
+  relationshipId String
+  relationship   Relationship @relation(fields: [relationshipId], references: [id], onDelete: Cascade)
+
+  kind            RelationshipEvidenceKind
+  entityMentionId String?
+  entityMention   EntityMention?           @relation(fields: [entityMentionId], references: [id], onDelete: SetNull)
+
+  artifactId      String
+  extractionRunId String
+  excerpt         String?
+  confidence      Float
+
+  createdAt DateTime @default(now())
+
+  @@index([relationshipId])
+}
+
+// Additive to lib/insights/build-insights.ts (frontend) — not a
+// replacement. No service writes to this table yet.
+model GeneratedInsight {
+  id                    String     @id @default(uuid())
+  businessObjectId      String?
+  title                 String
+  summary               String
+  severity              String
+  sourceArtifactIds     String[]
+  sourceEntityIds       String[]
+  sourceRelationshipIds String[]
+  provider              AIProvider
+  model                 String
+  promptVersion         String
+  generatedAt           DateTime   @default(now())
 }

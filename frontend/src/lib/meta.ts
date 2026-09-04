@@ -13,9 +13,13 @@ import {
   FileSpreadsheet,
   Image as ImageIcon,
   Boxes,
+  Calendar,
+  Banknote,
+  Link2,
+  Tag,
   type LucideIcon,
 } from "lucide-react";
-import type { ArtifactType } from "@/lib/types";
+import type { ArtifactType, EntityKind } from "@/lib/types";
 
 // `BusinessObject.type` is a free-form string on the backend (see
 // lib/types.ts), not a closed enum. This map covers the conventional
@@ -72,3 +76,15 @@ export const ARTIFACT_TYPE_META: Record<ArtifactType, { label: string; icon: Luc
   IMAGE: { label: "Image", icon: ImageIcon },
   OTHER: { label: "Other", icon: CircleDashed },
 };
+
+// `Entity.kind` IS a real, closed Prisma enum (Tier 2 Step 5) — safe to
+// key exhaustively, same as ARTIFACT_TYPE_META above.
+export const ENTITY_KIND_META: Record<EntityKind, { label: string; icon: LucideIcon }> = {
+  PERSON: { label: "Person", icon: User },
+  ORGANIZATION: { label: "Organization", icon: Building2 },
+  DATE: { label: "Date", icon: Calendar },
+  AMOUNT: { label: "Amount", icon: Banknote },
+  BUSINESS_OBJECT_REFERENCE: { label: "Reference", icon: Link2 },
+  OTHER: { label: "Other", icon: Tag },
+};
+

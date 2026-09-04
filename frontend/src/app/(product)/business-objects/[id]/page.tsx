@@ -1,33 +1,38 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, FileStack } from "lucide-react";
+import { ArrowLeft, FileStack, Share2, Sparkles } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
+import { Badge } from "@/components/ui/badge";
 import { Reveal } from "@/components/motion/reveal";
 import { BusinessObjectStatusBadge } from "@/components/information/status-badge";
 import { ConfidenceScore } from "@/components/information/confidence-score";
 import { Timeline } from "@/components/information/timeline";
-import { EvidenceCard } from "@/components/information/evidence-card";
 import { ArtifactRow } from "@/components/information/artifact-cards";
-import { RelationshipGraph } from "@/components/graph/relationship-graph";
+import { EntityPanel } from "@/components/information/entity-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { businessObjectsApi } from "@/lib/api/business-objects";
+import { entitiesApi } from "@/lib/api/entities";
 import { ApiError } from "@/lib/api/errors";
-import { getRelationshipsByBusinessObjectId, getTimelineByBusinessObjectId, getEvidenceByBusinessObjectId } from "@/lib/mock/relationships";
 import { getBusinessObjectTypeMeta } from "@/lib/meta";
 import { formatDate } from "@/lib/format";
+import type { TimelineEvent } from "@/lib/types";
 
 // Always fetch fresh data from the backend at request time — Business
 // Objects can be created/updated at any time, so this route can't be
 // statically prerendered.
 export const dynamic = "force-dynamic";
 
-// Backed live by GET /business-objects/:id. Relationships, timeline, and
-// evidence are still frontend-defined mocks — the backend equivalents are
-// "Planned" (API.md §18–22), so there's nothing real to fetch for them yet.
-// No `generateStaticParams`/static prerendering here: Business Objects are
-// created/edited on the backend at any time, so this route renders
-// dynamically per-request.
+// Backed live by GET /business-objects/:id and (since Tier 2 Step 5) GET
+// /business-objects/:id/entities. Relationships and evidence references
+// are still AI-pipeline concepts with no backend implementation yet
+// (API.md §19 — relationship inference hasn't been built) — shown as
+// "Planned", matching the treatment already used on the Knowledge Graph
+// route. Extracted Entities below IS real: it's a direct read of the
+// Entity/EntityMention rows Step 4's extraction pipeline already
+// persists, not mock data. The timeline is also real: derived from this
+// business object's and its artifacts' actual createdAt/uploadedAt
+// timestamps.
 export default async function BusinessObjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
@@ -38,11 +43,26 @@ export default async function BusinessObjectDetailPage({ params }: { params: Pro
     throw error;
   });
 
+  const entities = await entitiesApi.listForBusinessObject(id);
+
   const meta = getBusinessObjectTypeMeta(businessObject.type);
   const relatedArtifacts = businessObject.artifacts ?? [];
-  const relationships = getRelationshipsByBusinessObjectId(id);
-  const timeline = getTimelineByBusinessObjectId(id);
-  const evidence = getEvidenceByBusinessObjectId(id);
+
+  const timeline: TimelineEvent[] = [
+    {
+      id: `${businessObject.id}-created`,
+      businessObjectId: businessObject.id,
+      title: `${businessObject.title} discovered`,
+      timestamp: businessObject.createdAt,
+    },
+    ...relatedArtifacts.map((artifact) => ({
+      id: `${artifact.id}-uploaded`,
+      businessObjectId: businessObject.id,
+      title: `Artifact uploaded: ${artifact.title}`,
+      timestamp: artifact.uploadedAt,
+      artifactId: artifact.id,
+    })),
+  ].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
 
   return (
     <Container>
@@ -85,10 +105,31 @@ export default async function BusinessObjectDetailPage({ params }: { params: Pro
         <div className="flex flex-col gap-10">
           <Reveal>
             <div>
-              <h2 className="text-heading-2 text-fg mb-4">Relationships</h2>
-              <div className="rounded-lg border border-border bg-ink-raised px-4 py-6 sm:px-8">
-                <RelationshipGraph centerLabel={businessObject.title} relationships={relationships} />
-              </div>
+              <h2 className="text-heading-2 text-fg mb-4">
+                Extracted entities <span className="text-fg-tertiary font-normal">({entities.length})</span>
+              </h2>
+              {entities.length === 0 ? (
+                <EmptyState
+                  icon={Sparkles}
+                  title="No entities extracted yet"
+                  description="Entities appear here once the extraction pipeline has run against this business object's synthetic artifacts."
+                />
+              ) : (
+                <EntityPanel entities={entities} />
+              )}
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.03}>
+            <div>
+              <h2 className="text-heading-2 text-fg mb-4 flex items-center gap-3">
+                Relationships <Badge variant="outline">Planned</Badge>
+              </h2>
+              <EmptyState
+                icon={Share2}
+                title="Awaiting relationship discovery"
+                description="This view will activate once entity extraction and relationship discovery ship on the backend (API.md §19)."
+              />
             </div>
           </Reveal>
 
@@ -128,16 +169,12 @@ export default async function BusinessObjectDetailPage({ params }: { params: Pro
 
           <Reveal delay={0.06}>
             <div>
-              <h2 className="text-heading-3 text-fg mb-4">Evidence references</h2>
-              {evidence.length === 0 ? (
-                <p className="text-body-sm text-fg-tertiary">No evidence extracted yet.</p>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {evidence.map((e) => (
-                    <EvidenceCard key={e.id} evidence={e} />
-                  ))}
-                </div>
-              )}
+              <h2 className="text-heading-3 text-fg mb-4">
+                Evidence references <Badge variant="outline">Planned</Badge>
+              </h2>
+              <p className="text-body-sm text-fg-tertiary">
+                Evidence excerpts will appear here once artifact text extraction ships on the backend.
+              </p>
             </div>
           </Reveal>
         </div>

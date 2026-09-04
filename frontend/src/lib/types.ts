@@ -9,10 +9,16 @@
  * for fields that are `title`/free-form strings in the real schema), so
  * where the two disagree, the running backend wins.
  *
- * `Relationship`, `TimelineEvent`, `EvidenceReference`, and the
- * dashboard-only types are still frontend-defined mocks — the backend
- * equivalents (Entity/Relationship/Timeline/Recommendation APIs) are
- * listed as "Planned" in API.md §18–22 and are not implemented yet.
+ * `Relationship`, `EvidenceReference`, and `IntelligenceBrief` are
+ * frontend-defined shapes with no backend source yet — the equivalents
+ * (Entity/Relationship/Recommendation APIs) are listed as "Planned" in
+ * API.md §18–22, and the routes that would show them (dashboard briefs,
+ * detail-page relationships/evidence) render an explicit "Planned"
+ * `EmptyState` instead of standing mock data. `TimelineEvent` and
+ * `ActivityItem` are real today: both are populated from actual
+ * Business Object / Artifact timestamps (see dashboard and detail page),
+ * not mocks — the types just don't assume every event originates from
+ * the (not-yet-built) AI pipeline.
  */
 
 // ---- Business Object (live backend contract) -----------------------------
@@ -68,6 +74,36 @@ export interface Artifact {
   processedAt: string | null;
   /** Minimal projection of the parent Business Object, added server-side to avoid an N+1 lookup. */
   businessObject: { id: string; title: string } | null;
+}
+
+// ---- Entity / EntityMention (live backend contract, Step 5) --------------
+// Real as of Tier 2 Step 5: `GET /business-objects/:id/entities`, backed by
+// already-persisted Entity/EntityMention rows from the Step 4 extraction
+// pipeline (see backend/src/modules/extraction/entity-query.service.ts).
+// Mirrors backend/prisma/schema.prisma's `EntityKind` enum exactly.
+
+export type EntityKind = "PERSON" | "ORGANIZATION" | "DATE" | "AMOUNT" | "BUSINESS_OBJECT_REFERENCE" | "OTHER";
+
+export interface EntityMention {
+  id: string;
+  rawLabel: string;
+  excerpt: string | null;
+  confidence: number; // 0–1
+  artifactId: string;
+  createdAt: string;
+}
+
+export interface Entity {
+  id: string;
+  businessObjectId: string;
+  canonicalLabel: string;
+  kind: EntityKind;
+  /** Set only when kind = BUSINESS_OBJECT_REFERENCE and resolution matched an existing BusinessObject. Null for every other kind today — relationship inference (not yet built) is what would populate cross-BO links from this. */
+  matchedBusinessObjectId: string | null;
+  mentionCount: number;
+  averageConfidence: number; // 0–1, mean of this entity's mentions
+  createdAt: string;
+  mentions: EntityMention[];
 }
 
 // ---- Forward-looking types (frontend-defined, unconfirmed contract) ------
